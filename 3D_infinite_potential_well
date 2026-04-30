@@ -1,0 +1,80 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.widgets import Slider
+
+def update(val):
+    # Retrieve current principal quantum numbers
+    nx, ny, nz = int(s_nx.val), int(s_ny.val), int(s_nz.val)
+    # Retrieve current dimensions to calculate volume
+    lx, ly, lz = s_lx.val, s_ly.val, s_lz.val
+    
+    # Define grid within current dimensions
+    x = np.linspace(0, lx, 25)
+    y = np.linspace(0, ly, 25)
+    z = np.linspace(0, lz, 25)
+    X, Y, Z = np.meshgrid(x, y, z)
+    V = lx * ly * lz # Volume V = LxLyLz
+    
+    # Equation (2): The complete normalized wavefunction
+    psi = np.sqrt(8/V) * \
+          np.sin(nx * np.pi * X / lx) * \
+          np.sin(ny * np.pi * Y / ly) * \
+          np.sin(nz * np.pi * Z / lz)
+    
+    # Equation (3) Energy Calculation (for display purposes)
+    # Shown in text: Energy increases as dimensions decrease
+    
+    prob_density = np.abs(psi)**2
+    
+    ax.clear()
+    mask = prob_density > (np.max(prob_density) * 0.1)
+    ax.scatter(X[mask], Y[mask], Z[mask], 
+               c=prob_density[mask], 
+               cmap='gist_heat', 
+               alpha=0.2, 
+               s=15)
+    
+    # Maintain consistent view while box dimensions change
+    ax.set_xlim(0, 20); ax.set_ylim(0, 20); ax.set_zlim(0, 20)
+    ax.set_title(f"Infinite 3D Potential Well | Vol: {V:.1f} nm³ | n=({nx},{ny},{nz})")
+    ax.set_xlabel('x (nm)'); ax.set_ylabel('y (nm)'); ax.set_zlabel('z (nm)')
+    fig.canvas.draw_idle()
+
+# Figure Layout
+fig = plt.figure(figsize=(12, 12))
+ax = fig.add_subplot(111, projection='3d')
+plt.subplots_adjust(left=0.35, bottom=0.25)
+
+# Governing spatial wavefunction (Equation 2)
+wave_text = (
+    r"$\psi_{n_x,n_y,n_z}(x,y,z) = \sqrt{\frac{8}{V}}$" + "\n"
+    r"$\cdot \sin\left(\frac{n_x \pi x}{L_x}\right) \sin\left(\frac{n_y \pi y}{L_y}\right) \sin\left(\frac{n_z \pi z}{L_z}\right)$" + "\n\n"
+    r"$n_x, n_y, n_z$ are:" + "\n"
+    r"**Principal Quantum Numbers**" + "\n\n"
+    r"Energy is quantized (Eq 3):" + "\n"
+    r"$E \propto \left(\frac{n_x^2}{L_x^2} + \frac{n_y^2}{L_y^2} + \frac{n_z^2}{L_z^2}\right)$"
+)
+fig.text(0.05, 0.5, wave_text, fontsize=10, va='center', bbox=dict(facecolor='white', alpha=0.5))
+
+# UI Sliders - Left for Quantum Numbers, Right for Dimensions
+ax_nx = plt.axes([0.15, 0.12, 0.25, 0.03])
+ax_ny = plt.axes([0.15, 0.08, 0.25, 0.03])
+ax_nz = plt.axes([0.15, 0.04, 0.25, 0.03])
+
+ax_lx = plt.axes([0.60, 0.12, 0.25, 0.03])
+ax_ly = plt.axes([0.60, 0.08, 0.25, 0.03])
+ax_lz = plt.axes([0.60, 0.04, 0.25, 0.03])
+
+s_nx = Slider(ax_nx, 'nx', 1, 4, valinit=1, valstep=1)
+s_ny = Slider(ax_ny, 'ny', 1, 4, valinit=1, valstep=1)
+s_nz = Slider(ax_nz, 'nz', 1, 4, valinit=1, valstep=1)
+
+s_lx = Slider(ax_lx, 'Lx (nm)', 1, 20, valinit=10)
+s_ly = Slider(ax_ly, 'Ly (nm)', 1, 20, valinit=10)
+s_lz = Slider(ax_lz, 'Lz (nm)', 1, 20, valinit=10)
+
+for s in [s_nx, s_ny, s_nz, s_lx, s_ly, s_lz]:
+    s.on_changed(update)
+
+update(None)
+plt.show()
